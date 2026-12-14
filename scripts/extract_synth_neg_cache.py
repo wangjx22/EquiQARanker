@@ -193,6 +193,7 @@ def _worker(
 
 
 def run_split_synth(mode: str, prep_dir: Path, out_path: Path, gpus: List[int]) -> None:
+    """Generate and cache adversarial inward-crush and rigid-perturbation hard negatives across GPUs."""
     t0 = time.time()
     if out_path.exists():
         print(f"[{mode}] Skipping already completed {out_path}", flush=True)
@@ -238,6 +239,7 @@ def run_split_synth(mode: str, prep_dir: Path, out_path: Path, gpus: List[int]) 
 
 
 def verify_hv_ln_match(prep_dir: Path, dev: torch.device) -> None:
+    """Verify exact numerical match between online and cached LayerNormed ProteinMPNN `h_V` features."""
     val_recs = torch.load(prep_dir / "cache_val.pt", map_location="cpu", weights_only=False)["records"]
     val_hv = torch.load(prep_dir / "mpnn_v48_020_cache/mpnn_val.pt", map_location="cpu", weights_only=False)["records"]
     r0 = val_recs[0]
@@ -257,6 +259,7 @@ def verify_hv_ln_match(prep_dir: Path, dev: torch.device) -> None:
 
 
 def main() -> None:
+    """CLI entry point for pre-extracting adversarial hard-negative caches."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--prep-dir", default=str(CODE_ROOT / "runs/arm_c_jit_fape_official_20261203/data_prep"))
     ap.add_argument("--gpus", default="0,1,3,4")

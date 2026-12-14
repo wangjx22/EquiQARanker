@@ -28,6 +28,7 @@ from extract_mpnn_force_cache import (  # noqa: E402
 
 
 def patch_complex_list(split: str, cpx_list: List[Tuple[str, List[Dict[str, Any]]]], prep_dir: Path, dev: torch.device, skip_if_done: bool = True) -> Any:
+    """Recompute differentiable local-frame CrysA clash forces (`ff32[..., 30:42]`) in-place on cached splits."""
     t0 = time.time()
     fpath = prep_dir / f"mpnn_force_cache/force_{split}.pt"
     fobj = torch.load(fpath, map_location="cpu", weights_only=False)
@@ -103,6 +104,7 @@ def patch_complex_list(split: str, cpx_list: List[Tuple[str, List[Dict[str, Any]
 
 
 def main() -> None:
+    """CLI entry point for patching cached force tensors with analytical CrysA clash gradients."""
     prep_dir = CODE_ROOT / "runs/arm_c_jit_fape_official_20261203/data_prep"
 
     man_rows = json.loads((prep_dir / "manifest_test_LOCKED.json").read_text())

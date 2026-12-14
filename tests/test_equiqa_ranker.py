@@ -59,6 +59,7 @@ def _random_rotation(seed: int = 7) -> torch.Tensor:
 
 
 def test_qa_b_exact_param_count():
+    """Verify locked QA-B configuration matches the exact 432,259 parameter count."""
     model = EquiQARanker(
         hidden_size=96,
         depth=3,
@@ -74,6 +75,7 @@ def test_qa_b_exact_param_count():
 
 
 def test_qa_b_se3_invariance_and_determinism():
+    """Verify deterministic eval() scoring and strict SE(3) invariance (<1e-4) under random rigid transforms."""
     model = EquiQARanker(use_mpnn_hv=True, use_set_rank=False).eval()
     batch = _make_synthetic_batch(B=1, seed=11)
 
@@ -95,6 +97,7 @@ def test_qa_b_se3_invariance_and_determinism():
 
 
 def test_qa_b_antigen_identity_blindness_and_batch_parity():
+    """Verify invariance to non-Gly/Pro antigen AA identity swaps and B=2 vs B=1 batch parity (<1e-5)."""
     model = EquiQARanker(use_mpnn_hv=True, use_set_rank=False).eval()
     b0 = _make_synthetic_batch(B=1, seed=31)
     b_mut = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in b0.items()}

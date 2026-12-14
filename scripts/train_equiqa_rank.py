@@ -406,6 +406,7 @@ def run_se3_invariance_check(
     val_metrics: Dict[str, Dict[str, Any]],
     dev: torch.device,
 ) -> float:
+    """Verify SE(3) score invariance on validation complexes and return maximum absolute score error."""
     model.eval()
     rng_chk = random.Random(77)
     batch = _collate_complex_frames(val_records[:2], val_force, val_hv, val_metrics, k_real=4, rng=rng_chk)
@@ -580,6 +581,7 @@ def evaluate_val(
 
 
 def main() -> None:
+    """CLI entry point for training EquiQARanker variants (QA-A, QA-B, QA-C)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm-name", required=True, choices=["QA-A", "QA-B", "QA-C", "QA-BC"])
     ap.add_argument("--run-dir", required=True)

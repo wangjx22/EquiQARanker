@@ -205,6 +205,7 @@ def _worker(
 
 
 def main() -> None:
+    """CLI entry point for tuning QA-B energy-gating thresholds on Val(68)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa-ckpt", required=True)
     ap.add_argument("--fr-a-ckpt", required=True)

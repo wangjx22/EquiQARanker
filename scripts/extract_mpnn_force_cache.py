@@ -502,6 +502,7 @@ def run_split_parallel(
     chunk_size: int,
     tag: str,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, Dict[str, Any]]]:
+    """Extract 46D local-frame physical force tensors and optional metrics across complexes in parallel."""
     t0 = time.time()
     n_gpus = torch.cuda.device_count()
     assert n_gpus >= 1
@@ -540,6 +541,7 @@ def run_split_parallel(
 
 
 def main() -> None:
+    """CLI entry point for building 46D ProteinMPNN + CrysA force caches for train/val/test splits."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--prep-dir", default=str(CODE_ROOT / "runs/arm_c_jit_fape_official_20261203/data_prep"))
     ap.add_argument("--out-dir", default=None)

@@ -61,6 +61,14 @@ model = EquiQARanker(
 print(f"EquiQARanker QA-B params: {sum(p.numel() for p in model.parameters()):,}")
 ```
 
+### Variant & Codename Reference
+
+| Variant | Configuration | Role |
+| :--- | :--- | :--- |
+| **`QA-A`** | `use_mpnn_hv=False, use_set_rank=False` | Pure 46D physics forces + 67D invariant pocket graph |
+| **`QA-B`** *(flagship)* | `use_mpnn_hv=True (128D → 16D, drop=0.35), use_set_rank=False` | Locked single-structure scorer & `gated_v3` judge (`432,259` params) |
+| **`QA-C` / `QA-BC`** | `use_set_rank=True` | Cross-decoy Set-Attention ablation variants |
+
 ### Scripts
 
 - `scripts/extract_mpnn_force_cache.py` & `scripts/extract_synth_neg_cache.py`: Extract 46D local-frame physical forces, `h_V` priors, and adversarial clash negatives.

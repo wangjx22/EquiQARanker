@@ -164,6 +164,7 @@ def _parse_test_decoy_only(row: Dict[str, Any]) -> Dict[str, Any]:
 
 @torch.inference_mode()
 def main() -> None:
+    """CLI entry point for extracting frozen ProteinMPNN likelihood and encoder feature caches."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--prep-dir", default=str(CODE_ROOT / "runs/arm_c_jit_fape_official_20261203/data_prep"))
     ap.add_argument("--mpnn-dir", default=None)

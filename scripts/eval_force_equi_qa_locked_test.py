@@ -448,6 +448,7 @@ def _summarize_k10(complexes: List[Dict[str, Any]], n_boot: int = 2000) -> Dict[
 
 
 def main() -> None:
+    """CLI entry point for locked Test(519) Track-1 ranking and Track-2 gated refinement evaluation."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa-ckpt", required=True)
     ap.add_argument("--fr-ckpt", required=True)
