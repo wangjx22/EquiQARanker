@@ -1,3 +1,5 @@
+from dhn_jit.models.baker_biophys_potentials import reconstruct_backbone_amide_h
+from dhn_jit.models.dyn_equi_scorer import DynEquiScorer
 from dhn_jit.models.equiframe_refiner import (
     EquiFrameBlock,
     EquiFrameRecycBackbone,
@@ -12,6 +14,7 @@ from dhn_jit.models.force_equiframe_refiner import (
 )
 
 __all__ = [
+    "DynEquiScorer",
     "EquiFrameBlock",
     "EquiFrameRecycBackbone",
     "EquiQARanker",
@@ -20,4 +23,5 @@ __all__ = [
     "ForceEquiRefiner",
     "RigidAgEquiHead",
     "RigidPhysicsAgHead",
+    "reconstruct_backbone_amide_h",
 ]

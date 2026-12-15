@@ -74,3 +74,42 @@ print(f"EquiQARanker QA-B params: {sum(p.numel() for p in model.parameters()):,}
 - `scripts/extract_mpnn_force_cache.py` & `scripts/extract_synth_neg_cache.py`: Extract 46D local-frame physical forces, `h_V` priors, and adversarial clash negatives.
 - `scripts/train_equiqa_rank.py`: Train `QA-A`, `QA-B`, or `QA-C` with anti-Goodhart listwise/pairwise losses.
 - `scripts/eval_force_equi_qa_locked_test.py` & `scripts/eval_af3_external_benchmark.py`: Evaluate ranking and gated refinement on `Locked Test(519)` and `AF3-Dedup-430`.
+
+---
+
+## DynEquiScorer (RC3): Dynamics-Guided SE(3)-Invariant Interface Scoring
+
+**`DynEquiScorer`** extends `EquiQARanker (QA-B)` from single-snapshot static equilibrium scoring to **dynamics-guided persistence & inconsistency scoring**, pairing a residual dynamics gate (`use_residual_dyn=True`) with radial-snap **zero-clash wrong-epitope negatives** (`zeroclash_wrong`, `BB30=0.0000`) and the **`rc3_sharp_v2`** calibrated ranking objective.
+
+![DynEquiScorer Architecture](docs/dyn_equi_scorer_framework.png)
+
+### Key Innovations Beyond `QA-B`
+
+1. **Vectorized Biophysical Potentials & 6-Axis Canonical Thermal-Agitation Probe** ([`src/dhn_jit/models/dyn_equi_scorer.py`](src/dhn_jit/models/dyn_equi_scorer.py)):
+   - Computes batched Split-LJ attraction/repulsion, directional cross-chain `N-H···O=C` backbone H-bonds ([`src/dhn_jit/models/baker_biophys_potentials.py`](src/dhn_jit/models/baker_biophys_potentials.py)), local surface-normal complementarity, and a deterministic 6-axis thermal-agitation persistence probe (`±0.35 Å` normal shift, `±2.5°` tilt around `(R_canon, piv_ag)`), expanding node/edge/global invariants by `+8D / +7D / +16D`.
+2. **Persistence–Inconsistency Decoupled Readout & Residual Dynamics Gate**:
+   - Predicts per-edge contact persistence `w_ij ∈ (0, 1)` supervised by thermal probe survival, pooling thermally stable contacts (`z_int`) alongside **physical–thermal inconsistency** (`z_inc`, weighting `f_static · (1 − w_ij)` to flag static-tight yet thermally fragile wrong-epitope traps), fused via `μ = s_base + α · s_dyn`.
+3. **Zero-Clash Wrong-Epitope Negatives (`BB30=0`) & `rc3_sharp_v2` Calibration**:
+   - Radial contact-snap generation (`60°–160°` antigen rotation, `avg_BB30=0.0000`) prevents shortcut clash detection ([`scripts/gen_zeroclash_wrong.py`](scripts/gen_zeroclash_wrong.py)).
+   - Capped-margin pairwise ranking (`Δy ≤ 0.55`) + cross-complex global anchor (`0.35`) + heteroscedastic Gaussian NLL (`σ`) reduces `AF3-Dedup-430` `ECE@0.23` from `0.527` (`QA-B`) to **`0.055`**.
+
+### Verified Single-Pass Blind Holdout Benchmarks (`Val(68)`-Locked, `ties=0`)
+
+| Model | Params (Trainable) | `Test(519)` Raw Top-1 DockQ | `Test(519)` Refined (`m_gated`) | `AF3-430` Top-1 DockQ (0 AF3 conf) | `AF3-430` `csv_DockQ` | `AF3-430` `Nov291` / `VHH41` | `AF3-430` `ECE@0.23` (`p_ind`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Input Mean (`K=10` / `K=5`) | — | `0.6519` | `0.6569` | `0.3541` | `0.3864` | — | — |
+| AF3 Native `ranking_score` | — | — | — | `0.3555` | `0.3865` | `0.3794` / `0.3206` | — |
+| `QA-B` (`EquiQARanker`) | `432.3K` | `0.7053` | `0.7103` | `0.3587` | `0.3907` | `0.3857` / `0.3306` | `0.527` |
+| **`RC3_Single_Full`** (`W2_full`) | `662.1K` | `0.7087` | `0.7135` | `0.3584` | `0.3907` | `0.3854` / `0.3303` | `0.059` |
+| **`RC3_PurePhys_Single`** (`use_mpnn_hv=False`) | `1,421.8K` | `0.6770` | `0.6814` | `0.3609` | `0.3925` | **`0.3909`** / `0.3189` | `0.189` |
+| **`RC3_Ens6_Full_IPA`** (`3×Base + 3×IPA128`) | `6.26M` total | **`0.7117`** | **`0.7174`** | **`0.3611`** | **`0.3943`** | `0.3888` / **`0.3356`** | **`0.055`** |
+
+Full metrics across all 26 training runs and Wave-2 controlled ablations are stored in [`results/rc3_overnight_summary_20261214.json`](results/rc3_overnight_summary_20261214.json).
+
+### RC3 Pipeline Scripts
+
+- [`scripts/precache_rc3_dynamics.py`](scripts/precache_rc3_dynamics.py): Build metastable negative pools and read-only blind-eval caches (`Test519` & `AF3-Dedup-439`).
+- [`scripts/gen_zeroclash_wrong.py`](scripts/gen_zeroclash_wrong.py): Generate radial-snap zero-clash (`BB30=0`) wrong-epitope negatives.
+- [`scripts/train_rc3_dynamics_qa.py`](scripts/train_rc3_dynamics_qa.py): Train `DynEquiScorer` with `rc3_sharp_v2` on `Train(833)` & `Val(68)`.
+- [`scripts/select_rc3_val_champions.py`](scripts/select_rc3_val_champions.py): Strict `Val(68)`-only single & ensemble champion selection.
+- [`scripts/eval_rc3_blind_benchmarks.py`](scripts/eval_rc3_blind_benchmarks.py): Single-pass blind evaluation on Raw & Refined pools with `Val(68)` extreme-value calibration and paired bootstrap tests.
