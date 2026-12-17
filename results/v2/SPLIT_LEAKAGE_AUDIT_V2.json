@@ -1,0 +1,55 @@
+{
+  "counts": {
+    "EDM-V8-Clean-Train": 1007,
+    "AF3-Ext-Train": 310,
+    "AF3-Ext-Val": 77,
+    "AF3-Ext-Val_NovelAg": 55,
+    "Val(68)": 68,
+    "AF3-Dedup-430": 430,
+    "AF3-Dedup-439": 439,
+    "Locked-Test(519)": 519
+  },
+  "leakage_checks": {
+    "EDM-V8-Clean-Train__vs__Val(68)": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "EDM-V8-Clean-Train__vs__AF3-Ext-Val": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "EDM-V8-Clean-Train__vs__AF3-Dedup-430": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "EDM-V8-Clean-Train__vs__AF3-Dedup-439": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "EDM-V8-Clean-Train__vs__Locked-Test(519)": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "AF3-Ext-Train__vs__Val(68)": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "AF3-Ext-Train__vs__AF3-Ext-Val": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "AF3-Ext-Train__vs__AF3-Dedup-430": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "AF3-Ext-Train__vs__AF3-Dedup-439": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    },
+    "AF3-Ext-Train__vs__Locked-Test(519)": {
+      "pdb_overlap": 0,
+      "seq_overlap_ab90_ag90": 0
+    }
+  },
+  "status": "PASS_ZERO_LEAKAGE"
+}
