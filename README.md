@@ -1,4 +1,69 @@
-# EquiQARanker (`EquiQA-Rank` / `QA-B`)
+# EquiPair-QA (`v2.4`) & EquiQARanker (`QA-B` `v1`)
+
+**Strictly $\mathrm{SE}(3)$-Invariant All-Atom Interface Quality Assessment & Two-Scale Funnel-Renormalized Ranking for Antibody–Antigen Complexes.**
+
+- **Technical Report & Full Benchmarks**: [docs/equipair_qa_v2_report.md](docs/equipair_qa_v2_report.md)
+- **Frozen Checkpoints Manifest & Benchmark JSONs**: [results/v2/](results/v2/)
+
+---
+
+## `EquiPair-QA v2.4` Overview
+
+`EquiPair-QA v2.4` upgrades `QA-B` (`v1`) from backbone-only force features to an all-atom $\mathrm{SE}(3)$-invariant architecture with zero ad-hoc clash thresholds:
+
+1. **All-Atom Smooth Voronoi & Multipole Interface** (`src/dhn_jit/geometry/all_atom_voronoi.py`): Differentiable radial/angular kernels and $l \in \{0,1,2\}$ multipole interactions over 14-atom representations.
+2. **Pocket-Cropped Pairformer & Distributional Heads** (`src/dhn_jit/models/equipair_qa.py`): Triangle multiplicative/attention updates, distributional distance & bidirectional iLDDT heads (`use_dist_heads=True`), and saturating thermodynamic priors (`thermo_v23`).
+3. **Two-Scale Funnel-Renormalized Potential (`v2.4`)**: Pose-coherence order parameter $s_{\min} = \min_{i \neq j} K_{\text{pose}}(x_i, x_j)$ (`compute_funnel_coherence`) continuously interpolates between macro multi-epitope selection and micro single-funnel refinement (`combine_two_scale_scores`), paired with $s_{\min}$-gated Boltzmann + PageRank basin pooling (`score_pool_boltzmann`).
+4. **Strict Mode Separation & Numerical Precision**:
+   - `EquiPair-QA-Struct` (`use_cofold_conf=False`): zero co-folding confidence inputs.
+   - `EquiPair-QA-Unified`: calibrated modality-normalized confidence fusion (`_psi_plddt`).
+   - Evaluated in strict IEEE-754 FP32 (`allow_tf32=False`) to avoid TensorCore TF32 cancellation in `torch.cdist` (`max_abs_diff = 2.34e-5`, `0` Top-1 flips across 32 live complexes).
+
+### `v2.4` Benchmark Summary (`Top1 DockQ (Spearman ρ)`)
+
+| Method | `AF3-Dedup-430` (n=430) | `AF3-Ext-Val` (n=77) | `DeepRank-Ab-AF3-60` (n=60) | `Locked-Test(519)` (n=519) | `Val(68)` (n=68) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`EquiPair_QA_Unified_Boltz` (v2.4)** | **0.3925** (+0.0370) | **0.4212** (+0.1753) | **0.4161** (**+0.2404**) | 0.7682 (+0.3019) | 0.7990 (+0.3975) |
+| **`EquiPair_QA_Struct_Boltz` (v2.4)** | 0.3917 (+0.0498) | 0.4181 (+0.1597) | 0.4071 (+0.1835) | 0.7762 (+0.3241) | **0.8021** (+0.4059) |
+| **`EquiPair_QA_Struct` (v2.4 raw)** | 0.3916 (+0.0486) | 0.4180 (+0.1442) | 0.3674 (+0.1668) | **0.7816** (**+0.3301**) | **0.8021** (**+0.4080**) |
+| `QA_B_v1` | 0.3906 (+0.0470) | 0.3942 (+0.0039) | 0.3400 (+0.1101) | 0.7640 (+0.2631) | 0.7867 (+0.3002) |
+| `DeepRank_Ab_EGNN` | 0.3955 (+0.0305) | 0.4100 (+0.0662) | **0.4248** (+0.1406) | 0.7511 (+0.1768) | 0.7444 (+0.1406) |
+| `AbPoolRank_matched` | **0.3957** (+0.0930) | 0.4016 (+0.2182) | 0.3561 (+0.1682) | 0.7085 (-0.1087) | 0.7368 (-0.0078) |
+| `ABAG_Rank_noESM` | 0.3921 (+0.0399) | 0.4147 (+0.0883) | — | — | — |
+| `af3_ranking_score` / `official_rank` | 0.3863 (+0.0683) | 0.4088 (+0.0747) | 0.3109 (+0.0094) | — | — |
+
+### Reproduction & Training Workflow (`scripts/v2/`)
+
+```bash
+# 1. Run unit tests (SE(3) invariance, batch parity, two-scale funnel renormalization)
+PYTHONPATH=src python3 -m pytest -v tests
+
+# 2. Build zero-leakage all-atom splits & ESM-2 cache
+PYTHONPATH=src python3 scripts/v2/build_all_atom_splits.py ...
+PYTHONPATH=src python3 scripts/v2/extract_esm2_cache.py ...
+
+# 3. Train EquiPair-QA (macro/micro, Struct or Unified with --use_cofold_conf)
+PYTHONPATH=src python3 scripts/v2/train_equipair_qa.py \
+  --train_splits edm:splits/edm_v8_clean_train_allatom.pt:1.0,af3:splits/af3_ext_train_allatom.pt:1.0 \
+  --esm_cache caches/esm2_seq_cache.pt \
+  --val_af3 splits/af3_ext_val_allatom.pt \
+  --val_edm splits/val68_allatom.pt \
+  --use_thermo_prior --out_dir runs/Struct_v23_Seed42
+
+# 4. Calibrate Two-Scale Boltzmann pooling via 5-fold antigen-cluster CV (on non-locked AF3-Ext-Val)
+PYTHONPATH=src python3 scripts/v2/calibrate_boltzmann.py \
+  --val_pt splits/af3_ext_val_allatom.pt --esm_cache caches/esm2_seq_cache.pt \
+  --ckpts "<macro_ckpts>" --micro_ckpts "<micro_ckpts>" --out_json boltz_struct_v24.json
+
+# 5. Evaluate external baselines & EquiPair-QA v2.4 in strict FP32
+PYTHONPATH=src python3 scripts/v2/run_external_baselines.py ...
+PYTHONPATH=src python3 scripts/v2/run_deeprank_ab_baseline.py ...
+PYTHONPATH=src python3 scripts/v2/eval_all_benchmarks.py ...
+```
+
+---
+
+## Legacy `EquiQARanker` (`EquiQA-Rank` / `QA-B` `v1`)
 
 **Strictly $\mathrm{SE}(3)$-Invariant Equilibrium-Physics & Force-Norm Quality Assessment for Antibody–Antigen Complexes.**
 
